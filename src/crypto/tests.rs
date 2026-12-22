@@ -116,18 +116,17 @@ fn a_commitment_depends_on_its_key_domain_and_content() {
     ));
 }
 
-/// `PlatformRng` is `fill_random` behind both RNG trait families (`rand` 0.10 and
-/// `rand_core` 0.6), so the crates that take an RNG object draw from the one seam.
+/// `PlatformRng` is `fill_random` behind the `rand` 0.10 traits, so the crates that take
+/// an RNG object draw from the one seam.
 #[test]
-fn the_platform_rng_serves_both_rng_trait_families_from_fill_random() {
-    use rand::RngExt;
-    use rand_core::RngCore;
+fn the_platform_rng_serves_the_rng_traits_from_fill_random() {
+    use rand::{Rng, RngExt};
 
     let mut rng = os_rng();
     let mut first = [0u8; 32];
     let mut second = [0u8; 32];
-    RngCore::fill_bytes(&mut rng, &mut first);
-    rng.try_fill_bytes(&mut second).unwrap();
+    rng.fill_bytes(&mut first);
+    rng.fill_bytes(&mut second);
     assert_ne!(first, [0u8; 32]);
     assert_ne!(first, second);
 

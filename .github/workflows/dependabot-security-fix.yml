@@ -321,7 +321,13 @@ jobs:
                       out.append(f"- `{name} {version}`: direct dependency, but its requirement is not on one line; raise it to `{req}` by hand.")
                       continue
                   if text == manifest.read_text():
-                      out.append(f"- `{name} {version}` → `{target}`: the Cargo.toml requirement already allows it, but the lockfile would not move.")
+                      # `cargo update -p` keeps every other crate where it is, so it leaves
+                      # this one when the release also needs a newer dependency. Naming the
+                      # release moves both.
+                      r = cargo("update", "-p", f"{name}@{version}", "--precise", target)
+                      out.append(f"- `{name} {version}` → `{target}`: the Cargo.toml requirement already allows it; moved with `cargo update --precise`."
+                                 if r.returncode == 0 else
+                                 f"- `{name} {version}` → `{target}`: the Cargo.toml requirement already allows it, but the lockfile would not move: `{r.stderr.strip().splitlines()[-1]}`")
                       continue
                   manifest.write_text(text)
                   r = cargo("update", "-p", f"{name}@{version}")
@@ -466,7 +472,11 @@ jobs:
             # main: the bot-owned branch becomes main plus this commit, unless
             # it already holds exactly this tree (nothing new, no re-run).
             target="$FIX_BRANCH"
-            current=$(gh api "repos/$REPO/git/ref/heads/$FIX_BRANCH" --jq .object.sha 2>/dev/null || true)
+            # matching-refs answers an empty list when there is no such branch.
+            # git/ref answers 404, and `gh api` prints that error body on stdout,
+            # which read as a branch that exists.
+            current=$(gh api "repos/$REPO/git/matching-refs/heads/$FIX_BRANCH" \
+                        --jq ".[] | select(.ref == \"refs/heads/$FIX_BRANCH\") | .object.sha")
             if [ -z "$current" ]; then
               jq -n --arg ref "refs/heads/$FIX_BRANCH" --arg sha "$commit" '{ref: $ref, sha: $sha}' \
                 | gh api -X POST "repos/$REPO/git/refs" --input - --jq .object.sha

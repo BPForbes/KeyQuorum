@@ -4,8 +4,8 @@ use crate::db;
 use crate::keys::KeyType;
 use std::collections::BTreeSet;
 
-fn enc(conn: &Connection, label: &str) -> (crypto_box::SecretKey, [u8; 32]) {
-    let secret = crypto_box::SecretKey::generate(&mut crate::crypto::os_rng());
+fn enc(conn: &Connection, label: &str) -> (crate::sealed_box::SecretKey, [u8; 32]) {
+    let secret = crate::sealed_box::SecretKey::generate();
     let public = *secret.public_key().as_bytes();
     keys::register_key(conn, label, KeyType::Encryption, &public).expect("register");
     (secret, public)
@@ -33,7 +33,7 @@ fn supervisor(label: &str, pk: [u8; 32]) -> BridgePartyInput {
     }
 }
 
-fn five_party_keys(conn: &Connection) -> [(crypto_box::SecretKey, [u8; 32]); 5] {
+fn five_party_keys(conn: &Connection) -> [(crate::sealed_box::SecretKey, [u8; 32]); 5] {
     [
         enc(conn, "M.S.2"),
         enc(conn, "M.S.3"),

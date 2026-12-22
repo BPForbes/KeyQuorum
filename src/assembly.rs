@@ -9,7 +9,7 @@
 //!
 //! This is the key tree's own move (a split's value comes from its children's
 //! shares) and uses the same pieces: `blahaj`'s Shamir dealer and recovery, a
-//! `crypto_box` seal to each holder, and `pss::require_distinct_nonzero_xs` for
+//! [`crate::sealed_box`] seal to each holder, and `pss::require_distinct_nonzero_xs` for
 //! the share coordinates. It needs no database: a caller with its own account
 //! registry (an operating system's) passes the facts it holds, which is why the
 //! custody rule here takes plain device ids instead of a store.
@@ -60,8 +60,8 @@ pub const MAX_LABEL_LEN: usize = 255;
 
 /// A share is its x-coordinate and the 32 bytes of the seed.
 const RAW_SHARE_LEN: usize = 1 + 32;
-/// `crypto_box` seal overhead over a raw share.
-const SEALED_SHARE_LEN: usize = RAW_SHARE_LEN + crypto_box::SEALBYTES;
+/// [`crate::sealed_box`] overhead over a raw share.
+const SEALED_SHARE_LEN: usize = RAW_SHARE_LEN + crate::sealed_box::SEALBYTES;
 
 /// A child that will hold a share: its label and the X25519 public key the
 /// share is sealed to.
@@ -155,9 +155,7 @@ pub fn split_parent_key(
     let mut sealed_shares = Vec::with_capacity(children.len());
     for (child, share) in children.iter().zip(shares.iter()) {
         let raw = Zeroizing::new(Vec::from(share));
-        let sealed = crypto_box::PublicKey::from_bytes(child.encryption_public)
-            .seal(&mut crate::crypto::os_rng(), &raw)
-            .map_err(|_| Error::InvalidPublicKey)?;
+        let sealed = crate::sealed_box::PublicKey::from_bytes(child.encryption_public).seal(&raw);
         sealed_shares.push(SealedShare {
             child_label: child.label.into(),
             sealed,
@@ -212,7 +210,7 @@ pub fn assemble_parent_key(
         if held.sealed.len() != SEALED_SHARE_LEN {
             continue;
         }
-        let secret = crypto_box::SecretKey::from(*child.encryption_secret);
+        let secret = crate::sealed_box::SecretKey::from(*child.encryption_secret);
         let Ok(raw) = secret.unseal(&held.sealed) else {
             continue;
         };
