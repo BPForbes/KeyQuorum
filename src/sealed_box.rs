@@ -12,7 +12,7 @@
 //! This replaces the `crypto_box` crate, whose only release line (0.9) is held on
 //! `curve25519-dalek` 4, which RUSTSEC-2026-0620 covers with no patched 4.x. Nothing here is a
 //! new primitive: X25519 is `x25519-dalek`, XSalsa20-Poly1305 and HSalsa20 are the same
-//! `crypto_secretbox` and `salsa20` crates `crypto_box` was built on, and BLAKE2b is `blake2`.
+//! `crypto_secretbox` crate `crypto_box` was built on, and BLAKE2b is `blake2`.
 //! `sealed_box/tests.rs` holds letters sealed by `crypto_box` 0.9.1 and by libsodium.
 //!
 //! As in libsodium the whole clamped scalar is multiplied. `crypto_box` first reduced it modulo
@@ -25,7 +25,6 @@ use blake2::digest::consts::U24;
 use blake2::{Blake2b, Digest};
 use crypto_secretbox::aead::generic_array::GenericArray;
 use crypto_secretbox::{AeadInPlace, Kdf, KeyInit, Nonce, Tag, XSalsa20Poly1305};
-use salsa20::Salsa20;
 use zeroize::{Zeroize, Zeroizing};
 
 const KEY_LEN: usize = 32;
@@ -133,7 +132,7 @@ fn shared_box(secret: &SecretKey, public: &PublicKey) -> XSalsa20Poly1305 {
     let shared = secret
         .0
         .diffie_hellman(&x25519_dalek::PublicKey::from(public.0));
-    let mut key = <Salsa20 as Kdf>::kdf(
+    let mut key = XSalsa20Poly1305::kdf(
         GenericArray::from_slice(shared.as_bytes()),
         &GenericArray::default(),
     );
