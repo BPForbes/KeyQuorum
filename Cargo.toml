@@ -24,7 +24,6 @@ host = [
     "rand/std_rng",
     "rand/sys_rng",
     "rand/thread_rng",
-    "rand_core/getrandom",
     "sha2/alloc",
     "sha2/oid",
     "hex/std",
@@ -36,7 +35,6 @@ host = [
     "aes-gcm/getrandom",
     "argon2/getrandom",
     "argon2/password-hash",
-    "crypto_box/getrandom",
     "dep:rusqlite",
     "dep:clap",
     "dep:url",
@@ -103,17 +101,15 @@ path = "src/bin/keyquorum-device.rs"
 required-features = ["host"]
 
 [dependencies]
-rusqlite = { version = "0.41", features = ["bundled"], optional = true }
+rusqlite = { version = "0.44", features = ["bundled"], optional = true }
 # The crypto dependencies are listed with `default-features = false` and only the
 # features the pure modules need, so `--no-default-features` can build for a target
 # with no operating system. The `host` feature turns the hosted defaults back on.
 argon2 = { version = "0.6", default-features = false, features = ["alloc"] }
 aes-gcm = { version = "0.11", default-features = false, features = ["aes", "alloc"] }
 rand = { version = "0.10", default-features = false }
-# crypto_box takes a rand_core 0.6 RNG. ed25519-dalek 3 takes rand_core 0.10,
-# the same one rand 0.10 uses (crypto::os_rng). blahaj 0.7's Shamir dealer
-# takes rand 0.10's.
-rand_core = { version = "0.6", default-features = false }
+# ed25519-dalek 3 takes rand_core 0.10, the same one rand 0.10 uses
+# (crypto::os_rng). blahaj 0.7's Shamir dealer takes rand 0.10's.
 sha2 = { version = "0.11", default-features = false }
 # Keyed commitments to sensitive content (RustCrypto, same `digest` 0.11 as sha2).
 hmac = "0.13"
@@ -125,9 +121,14 @@ zeroize = { version = "1", default-features = false, features = ["alloc"] }
 subtle = { version = "2", default-features = false, features = ["i128"] }
 clap = { version = "4", features = ["derive"], optional = true }
 blahaj = { version = "0.7", default-features = false, features = ["zeroize_memory"], optional = true }
-crypto_box = { version = "0.9", default-features = false, features = ["alloc", "rand_core", "salsa20", "seal"] }
+# libsodium's sealed box, composed in src/sealed_box.rs from the crates crypto_box
+# 0.9 was built on. crypto_box itself holds curve25519-dalek on 4.x
+# (RUSTSEC-2026-0620, patched only in 5.1).
+crypto_secretbox = { version = "0.1", default-features = false, features = ["alloc", "salsa20"] }
+salsa20 = { version = "0.10", default-features = false, features = ["zeroize"] }
+blake2 = { version = "0.11", default-features = false }
 ed25519-dalek = { version = "3", default-features = false, features = ["fast", "zeroize", "rand_core"] }
-x25519-dalek = "3"
+x25519-dalek = { version = "3", features = ["static_secrets"] }
 serde = { version = "1", features = ["derive"], optional = true }
 serde_json = { version = "1", optional = true }
 axum = { version = "0.8", optional = true }
@@ -149,7 +150,6 @@ rpassword = { version = "7.5", optional = true }
 ureq = { version = "3", optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-getrandom = { version = "0.2", features = ["js"] }
 # rand 0.10's SysRng, through getrandom 0.4, in the browser.
 getrandom_04 = { package = "getrandom", version = "0.4", features = ["wasm_js"] }
 

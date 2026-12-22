@@ -40,6 +40,7 @@ pub mod file_delivery;
 pub mod file_history;
 pub mod keys;
 pub(crate) mod nostd;
+pub mod sealed_box;
 pub mod signing;
 pub mod slot_token;
 

@@ -630,7 +630,7 @@ pub fn format_presentation(devices: &[PresentedDevice]) -> String {
 }
 
 pub fn unwrap_share(secrets: &SlotSecrets, wrapped: &[u8]) -> Result<Vec<u8>> {
-    let secret = crypto_box::SecretKey::from(*secrets.encryption_secret);
+    let secret = crate::sealed_box::SecretKey::from(*secrets.encryption_secret);
     secret
         .unseal(wrapped)
         .map_err(|_| Error::IntegrityCheckFailed)
