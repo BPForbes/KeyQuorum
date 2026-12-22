@@ -208,13 +208,18 @@ pub struct ParsedInbox {
 /// also carry public trees and an expiry.
 pub fn parse_inbox(is_json: bool, body: &[u8]) -> Result<ParsedInbox> {
     if !is_json {
-        return Ok(ParsedInbox {
-            envelope: body.to_vec(),
-            trees: Vec::new(),
-            expires_at: None,
-        });
+        return Ok(inbox_from_raw(body));
     }
     inbox_from_json(serde_json::from_slice(body).map_err(|_| Error::InvalidBridgePackage)?)
+}
+
+/// The raw form of an inbox upload: the letter alone.
+pub fn inbox_from_raw(envelope: &[u8]) -> ParsedInbox {
+    ParsedInbox {
+        envelope: envelope.to_vec(),
+        trees: Vec::new(),
+        expires_at: None,
+    }
 }
 
 /// The JSON form of an inbox upload, already read.

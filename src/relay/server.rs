@@ -426,7 +426,7 @@ async fn post_inbox(
     upload: Upload<InboxPush>,
 ) -> Result<(StatusCode, Json<InboxAccepted>), ApiError> {
     let parsed = match upload {
-        Upload::Raw(body) => service::parse_inbox(false, &body)?,
+        Upload::Raw(body) => service::inbox_from_raw(&body),
         Upload::Json(push) => service::inbox_from_json(push)?,
     };
     let (accepted, duplicate) = with_store(&state, move |store| {
@@ -665,7 +665,7 @@ async fn post_device_package(
     upload: Upload<DevicePackagePush>,
 ) -> Result<(StatusCode, Json<InboxAccepted>), ApiError> {
     let package = match upload {
-        Upload::Raw(body) => service::parse_device_package(false, &body)?,
+        Upload::Raw(body) => body.to_vec(),
         Upload::Json(push) => service::device_package_from_json(push)?,
     };
     let (accepted, duplicate) = with_store(&state, move |store| {
