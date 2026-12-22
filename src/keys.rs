@@ -59,7 +59,7 @@ pub fn fingerprint(public_key: &[u8]) -> String {
 
 /// Pure, no I/O: generates a new X25519 keypair for wrapping quorum shares.
 pub fn generate_encryption_keypair() -> (Zeroizing<[u8; 32]>, [u8; 32]) {
-    let secret = crypto_box::SecretKey::generate(&mut crate::crypto::os_rng());
+    let secret = crate::sealed_box::SecretKey::generate();
     let public = *secret.public_key().as_bytes();
     (Zeroizing::new(secret.to_bytes()), public)
 }
@@ -252,7 +252,7 @@ pub fn parse_key_32(contents: &str) -> Result<Zeroizing<[u8; 32]>> {
 }
 
 pub fn encryption_public_from_secret(secret: &[u8; 32]) -> [u8; 32] {
-    let secret_key = crypto_box::SecretKey::from(*secret);
+    let secret_key = crate::sealed_box::SecretKey::from(*secret);
     *secret_key.public_key().as_bytes()
 }
 

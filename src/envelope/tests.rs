@@ -1,7 +1,7 @@
 use super::*;
 
-fn keypair() -> (crypto_box::SecretKey, [u8; 32]) {
-    let secret = crypto_box::SecretKey::generate(&mut crate::crypto::os_rng());
+fn keypair() -> (crate::sealed_box::SecretKey, [u8; 32]) {
+    let secret = crate::sealed_box::SecretKey::generate();
     let public = *secret.public_key().as_bytes();
     (secret, public)
 }
@@ -107,7 +107,7 @@ fn an_export_bundle_is_the_same_framing_under_its_own_magic() {
     let len = u32::from_be_bytes(bundle[38..42].try_into().unwrap()) as usize;
     assert_eq!(bundle.len(), 42 + len);
 
-    let opened = crypto_box::SecretKey::from(secret.to_bytes())
+    let opened = crate::sealed_box::SecretKey::from(secret.to_bytes())
         .unseal(&bundle[42..])
         .expect("unseal");
     assert_eq!(opened, b"credential");

@@ -4,7 +4,7 @@
 //! The outside is a routing slip: magic, format version, a kind byte, the
 //! recipient's X25519 public key, and the sealed length. A carrier — the
 //! mailbox relay, a USB drop, an email — indexes on the public key and
-//! never opens the letter. The inside is `crypto_box`-sealed to that key,
+//! never opens the letter. The inside is a [`crate::sealed_box`] to that key,
 //! so only the holder of the matching private key can read it.
 //!
 //! ```text
@@ -154,9 +154,7 @@ pub fn seal(
     if is_weak_x25519_public_key(recipient_public_key) {
         return Err(Error::InvalidPublicKey);
     }
-    let sealed = crypto_box::PublicKey::from_bytes(*recipient_public_key)
-        .seal(&mut crate::crypto::os_rng(), payload)
-        .expect("crypto_box sealing should not fail for an in-memory payload");
+    let sealed = crate::sealed_box::PublicKey::from_bytes(*recipient_public_key).seal(payload);
     let payload_len = u32::try_from(sealed.len()).map_err(|_| Error::BundleFieldTooLarge)?;
     let mut out = Vec::with_capacity(42 + sealed.len());
     out.extend_from_slice(format.magic);
@@ -257,7 +255,7 @@ pub fn open_as(
     recipient_secret: &[u8; 32],
 ) -> Result<(u8, [u8; 32], Zeroizing<Vec<u8>>)> {
     let (kind, recipient_public_key, sealed) = parse_outer_as(format, bytes)?;
-    let secret_key = crypto_box::SecretKey::from(*recipient_secret);
+    let secret_key = crate::sealed_box::SecretKey::from(*recipient_secret);
     let payload = secret_key
         .unseal(sealed)
         .map_err(|_| framing_error(format))?;

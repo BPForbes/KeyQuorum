@@ -11,7 +11,7 @@
 # meantime (a readjustment by dependabot-security-fix.yml, say) is never
 # merged unchecked, and branch protection on main still applies.
 #
-# This covers Cargo, npm and Terraform updates too, which include the
+# This covers Cargo, npm and Terraform updates, which include the
 # cryptographic crates and the deploy tooling: their review is the checks
 # (cargo audit and cargo deny, npm audit, CodeQL, the test groups, the Worker
 # build), whoever pushed to the branch. A PR someone wants to hold back gets
@@ -19,10 +19,14 @@
 #
 # `workflow_run` runs with the base repository's token and this file from
 # main. It never checks out or runs the PR's code; it only reads check results
-# and calls `gh pr merge`. The token has `workflows: write`: GitHub refuses a
-# token without that permission to merge a pull request that edits a file
-# under `.github/workflows/`, even when every check is success, skipped, or
-# neutral. That is what stopped #139.
+# and calls `gh pr merge`.
+#
+# A pull request that edits a file under `.github/workflows/` (every Actions
+# update does) is left for a person: GitHub refuses to merge one with
+# GITHUB_TOKEN, and `permissions:` has no scope that changes that. Never add
+# `workflows: write` below. It is a permission of GitHub Apps and personal
+# access tokens, not a GITHUB_TOKEN scope, and an unknown scope makes GitHub
+# reject this whole file, so nothing merges at all (2026-10-28 to 2026-12-22).
 #
 # One-time repo setup this depends on (cannot be done from a workflow file):
 #   - Settings -> Actions -> General -> Workflow permissions -> "Read and
@@ -65,7 +69,6 @@ jobs:
     permissions:
       contents: write # merge the pull request
       pull-requests: write # merge the pull request
-      workflows: write # merge a pull request that edits a workflow file
       checks: read # read every check run on the head commit
       actions: write # dispatch main's checks, which a GITHUB_TOKEN merge does not start
       statuses: read # read every commit status on the head commit
@@ -114,6 +117,13 @@ jobs:
           fi
           if [ "$pending" -gt 0 ] || [ "$s_pending" -gt 0 ]; then
             echo "#$number still has checks running on $sha; the last one to finish decides."
+            exit 0
+          fi
+          workflow_files=$(gh api --paginate "repos/$REPO/pulls/$number/files?per_page=100" \
+                             --jq '.[] | .filename, (.previous_filename // empty)
+                                       | select(startswith(".github/workflows/"))')
+          if [ -n "$workflow_files" ]; then
+            echo "::notice::#$number is green but edits workflow files, which GITHUB_TOKEN may not merge; it waits for a person."
             exit 0
           fi
           echo "Every check on $sha is green; merging #$number."

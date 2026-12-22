@@ -329,15 +329,16 @@ impl dyn Sql + '_ {
 }
 
 impl rusqlite::types::ToSql for Value {
-    fn to_sql(&self) -> rusqlite::Result<rusqlite::types::ToSqlOutput<'_>> {
-        use rusqlite::types::{ToSqlOutput, ValueRef};
-        Ok(ToSqlOutput::Borrowed(match self {
+    fn to_sql(&self, assign: rusqlite::types::Assign<'_>) -> rusqlite::Result<()> {
+        use rusqlite::types::ValueRef;
+        match self {
             Value::Null => ValueRef::Null,
             Value::Integer(n) => ValueRef::Integer(*n),
             Value::Real(n) => ValueRef::Real(*n),
             Value::Text(text) => ValueRef::Text(text.as_bytes()),
             Value::Blob(bytes) => ValueRef::Blob(bytes),
-        }))
+        }
+        .to_sql(assign)
     }
 }
 

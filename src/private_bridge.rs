@@ -17,7 +17,7 @@
 //! handed a per-recipient `KQPB` file.
 //!
 //! That file is a digital envelope: the header names the recipient's
-//! X25519 public key; `crypto_box` seals the letter. A carrier can route
+//! X25519 public key; a [`crate::sealed_box`] seals the letter. A carrier can route
 //! the envelope without opening it — `relay push` / `relay pull` do
 //! exactly that. The outer framing lives in [`crate::envelope`], shared
 //! with the authenticated organization updates in `crate::org_update`.

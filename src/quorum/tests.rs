@@ -4,8 +4,8 @@ use crate::key_tree::NodeSpec;
 use crate::keys::{self, KeyType};
 use std::fs;
 
-fn register_encryption_key(conn: &Connection, label: &str) -> (i64, crypto_box::SecretKey) {
-    let secret_key = crypto_box::SecretKey::generate(&mut crate::crypto::os_rng());
+fn register_encryption_key(conn: &Connection, label: &str) -> (i64, crate::sealed_box::SecretKey) {
+    let secret_key = crate::sealed_box::SecretKey::generate();
     let public_key = *secret_key.public_key().as_bytes();
     let id = keys::register_key(conn, label, KeyType::Encryption, &public_key)
         .expect("register_key should succeed");
@@ -15,7 +15,7 @@ fn register_encryption_key(conn: &Connection, label: &str) -> (i64, crypto_box::
 fn unwrap_leaf_share(
     conn: &Connection,
     node_id: i64,
-    secret_key: &crypto_box::SecretKey,
+    secret_key: &crate::sealed_box::SecretKey,
 ) -> Vec<u8> {
     crate::key_tree::unwrap_leaf_share(conn, node_id, &secret_key.to_bytes())
         .expect("unseal should succeed with the matching secret key")
