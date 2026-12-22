@@ -127,7 +127,6 @@ blahaj = { version = "0.7", default-features = false, features = ["zeroize_memor
 # 0.9 was built on. crypto_box itself holds curve25519-dalek on 4.x
 # (RUSTSEC-2026-0620, patched only in 5.1).
 crypto_secretbox = { version = "0.1", default-features = false, features = ["alloc", "salsa20"] }
-salsa20 = { version = "0.10", default-features = false, features = ["zeroize"] }
 blake2 = { version = "0.11", default-features = false }
 ed25519-dalek = { version = "3", default-features = false, features = ["fast", "zeroize", "rand_core"] }
 x25519-dalek = { version = "3", features = ["static_secrets"] }

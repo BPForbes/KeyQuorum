@@ -1,7 +1,7 @@
 # The freestanding x86_64 target (`x86_64-unknown-none`, no SSE, soft-float ABI) crashes
 # rustc's LLVM ("Do not know how to split the result of this operator!") in the SIMD
-# backends of the crypto dependencies. These select their portable backends, which is the
-# only change: nothing here applies to any other target. See
+# backends of the crypto dependencies. These select their portable backends, for that
+# target only. See
 # docs/operator/embedding-no-std.md.
 [target.x86_64-unknown-none]
 rustflags = [
@@ -11,3 +11,10 @@ rustflags = [
     "--cfg", "sha2_backend=\"soft\"",
     "--cfg", "aes_backend=\"soft\"",
 ]
+
+# A debug build of the argument parser that clap_derive 4.6.9 writes for every subcommand
+# needs a little over the 2 MiB a test thread gets (4.6.7 needed just under it). Test
+# threads get 8 MiB instead, what the command itself has on its main thread. A
+# RUST_MIN_STACK already in the environment wins. Release builds are not affected.
+[env]
+RUST_MIN_STACK = "8388608"
