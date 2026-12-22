@@ -57,8 +57,8 @@ pub struct SealedBridgeKey {
 }
 
 /// Byte length of [`seal_bridge_secret`]: wrap salt + bridge secret, then the
-/// `crypto_box` seal overhead. Anything else is refused before decrypt.
-pub const SEALED_BRIDGE_KEY_LEN: usize = SALT_LEN + 32 + crypto_box::SEALBYTES;
+/// [`crate::sealed_box`] overhead. Anything else is refused before decrypt.
+pub const SEALED_BRIDGE_KEY_LEN: usize = SALT_LEN + 32 + crate::sealed_box::SEALBYTES;
 
 /// Open a member's sealed bridge key with their X25519 secret: the plaintext
 /// is the wrap salt followed by the bridge's secret key, and the salt must be
@@ -71,7 +71,7 @@ pub fn unseal_bridge_secret(
     if sealed.len() != SEALED_BRIDGE_KEY_LEN {
         return Err(Error::IntegrityCheckFailed);
     }
-    let secret_key = crypto_box::SecretKey::from(*encryption_sk);
+    let secret_key = crate::sealed_box::SecretKey::from(*encryption_sk);
     let plain = Zeroizing::new(
         secret_key
             .unseal(sealed)
@@ -96,9 +96,7 @@ pub fn seal_bridge_secret(
     let mut plain = Zeroizing::new(Vec::with_capacity(SALT_LEN + 32));
     plain.extend_from_slice(wrap_salt);
     plain.extend_from_slice(secret);
-    Ok(crypto_box::PublicKey::from_bytes(*recipient_pub)
-        .seal(&mut crate::crypto::os_rng(), &plain)
-        .expect("crypto_box sealing should not fail for an in-memory secret"))
+    Ok(crate::sealed_box::PublicKey::from_bytes(*recipient_pub).seal(&plain))
 }
 
 fn member<'a>(facts: &'a BridgeFacts<'_>, label: &str) -> Option<&'a MemberFact<'a>> {

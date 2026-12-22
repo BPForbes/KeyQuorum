@@ -34,7 +34,7 @@ impl core::error::Error for DecryptError {}
 
 /// Fills `dest` from the platform's random source, which is the one place this crate
 /// reads entropy. Everything that needs randomness (salts, nonces, data keys, the
-/// Shamir dealer, `ed25519-dalek` and `crypto_box` key generation) goes through it,
+/// Shamir dealer, `ed25519-dalek` and `sealed_box` key generation) goes through it,
 /// by [`fill_random`] or by [`os_rng`], which wraps it.
 ///
 /// With the `host` feature it is the operating system's random source and panics if
@@ -71,8 +71,8 @@ pub fn fill_random(dest: &mut [u8]) {
 }
 
 /// [`fill_random`] as an RNG object, for the crates that take one: the Shamir dealer
-/// (`blahaj` 0.7 takes a `rand` 0.10 `CryptoRng`), `ed25519-dalek` 3 (`rand_core` 0.10)
-/// and `crypto_box` (`rand_core` 0.6). Infallible, like `fill_random`.
+/// (`blahaj` 0.7 takes a `rand` 0.10 `CryptoRng`) and `ed25519-dalek` 3 (`rand_core`
+/// 0.10). Infallible, like `fill_random`.
 pub struct PlatformRng;
 
 impl rand::rand_core::TryRng for PlatformRng {
@@ -97,31 +97,6 @@ impl rand::rand_core::TryRng for PlatformRng {
 }
 
 impl rand::rand_core::TryCryptoRng for PlatformRng {}
-
-impl rand_core::RngCore for PlatformRng {
-    fn next_u32(&mut self) -> u32 {
-        let mut bytes = [0u8; 4];
-        fill_random(&mut bytes);
-        u32::from_le_bytes(bytes)
-    }
-
-    fn next_u64(&mut self) -> u64 {
-        let mut bytes = [0u8; 8];
-        fill_random(&mut bytes);
-        u64::from_le_bytes(bytes)
-    }
-
-    fn fill_bytes(&mut self, dest: &mut [u8]) {
-        fill_random(dest);
-    }
-
-    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> Result<(), rand_core::Error> {
-        fill_random(dest);
-        Ok(())
-    }
-}
-
-impl rand_core::CryptoRng for PlatformRng {}
 
 /// The platform's random source as an RNG object (see [`PlatformRng`]).
 pub(crate) fn os_rng() -> PlatformRng {

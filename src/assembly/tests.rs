@@ -10,7 +10,9 @@ struct Child {
 
 fn child(label: &str, device: u8) -> Child {
     let secret = bytes32();
-    let public = crypto_box::SecretKey::from(secret).public_key().to_bytes();
+    let public = crate::sealed_box::SecretKey::from(secret)
+        .public_key()
+        .to_bytes();
     Child {
         label: label.into(),
         secret,
@@ -308,14 +310,12 @@ fn an_extra_share_with_a_held_coordinate_does_not_reject_a_good_group() {
         .unwrap()
         .unwrap();
     let raw = Zeroizing::new(
-        crypto_box::SecretKey::from(ch[0].secret)
+        crate::sealed_box::SecretKey::from(ch[0].secret)
             .unseal(&other.shares[0].sealed)
             .unwrap(),
     );
     let mut planted = a.clone();
-    planted.shares[2].sealed = crypto_box::PublicKey::from_bytes(ch[2].public)
-        .seal(&mut crate::crypto::os_rng(), &raw)
-        .unwrap();
+    planted.shares[2].sealed = crate::sealed_box::PublicKey::from_bytes(ch[2].public).seal(&raw);
     let all = unlocked(&[&ch[0], &ch[1], &ch[2]]);
     assert_eq!(
         *assemble_parent_key(&planted, &all, 2, &public).unwrap(),

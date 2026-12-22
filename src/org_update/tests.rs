@@ -14,13 +14,13 @@ const LEAVES: [&str; 5] = ["M.A.1", "M.A.2", "M.A.3", "M.S.1", "M.S.2"];
 struct Org {
     conn: Connection,
     key_id: i64,
-    secrets: BTreeMap<String, crypto_box::SecretKey>,
+    secrets: BTreeMap<String, crate::sealed_box::SecretKey>,
     authority: Zeroizing<[u8; 32]>,
     authority_public: [u8; 32],
 }
 
-fn register_encryption(conn: &Connection, label: &str) -> (i64, crypto_box::SecretKey) {
-    let secret = crypto_box::SecretKey::generate(&mut crate::crypto::os_rng());
+fn register_encryption(conn: &Connection, label: &str) -> (i64, crate::sealed_box::SecretKey) {
+    let secret = crate::sealed_box::SecretKey::generate();
     let public = *secret.public_key().as_bytes();
     let id = keys::register_key(conn, label, KeyType::Encryption, &public).expect("register");
     (id, secret)
@@ -825,8 +825,8 @@ fn import_any_routes_bridge_and_update_envelopes_from_one_inbox() {
     let (peer_secret, peer_signing) = keys::generate_signing_keypair();
     let _ = peer_secret;
     let (_, own_signing) = register_signing(&conn, "M.S.1");
-    let peer = crypto_box::SecretKey::generate(&mut crate::crypto::os_rng());
-    let manager = crypto_box::SecretKey::generate(&mut crate::crypto::os_rng());
+    let peer = crate::sealed_box::SecretKey::generate();
+    let manager = crate::sealed_box::SecretKey::generate();
     let created = private_bridge::create(
         &db::open_in_memory().expect("schema"),
         None,

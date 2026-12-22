@@ -307,10 +307,8 @@ fn seal_share(hardware_key: &keys::HardwareKey, share: &[u8]) -> Result<Vec<u8>>
     let public_key_bytes: [u8; 32] = hardware_key.public_key[..]
         .try_into()
         .map_err(|_| Error::InvalidPublicKey)?;
-    let public_key = crypto_box::PublicKey::from_bytes(public_key_bytes);
-    Ok(public_key
-        .seal(&mut crate::crypto::os_rng(), share)
-        .expect("crypto_box sealing should not fail for an in-memory share"))
+    let public_key = crate::sealed_box::PublicKey::from_bytes(public_key_bytes);
+    Ok(public_key.seal(share))
 }
 
 fn insert_allowed_bridges(conn: &Connection, node_id: i64, peers: &[String]) -> Result<()> {
@@ -1388,7 +1386,7 @@ pub fn unwrap_leaf_share(
     let secret_bytes: [u8; 32] = secret_key_bytes
         .try_into()
         .map_err(|_| Error::InvalidPublicKey)?;
-    let secret_key = crypto_box::SecretKey::from(secret_bytes);
+    let secret_key = crate::sealed_box::SecretKey::from(secret_bytes);
     let expected_public = *secret_key.public_key().as_bytes();
 
     let (hardware_key_id, wrapped): (Option<i64>, Option<Vec<u8>>) = conn.query_row(
