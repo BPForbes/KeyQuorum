@@ -234,7 +234,7 @@ as the change record, not repeated as current operating status.
 | high | CC8.1, CC7.1 | `dependabot-auto-merge.yml` never ran after #146 (28 October) added `workflows: write` to its token. That is not a `GITHUB_TOKEN` scope, so GitHub rejected the file on every push, with a failed run of no jobs that reports no check. Two updates whose checks were all green on 20 November stayed open. | The scope is removed. An update that edits workflow files, which `GITHUB_TOKEN` may not merge, is named in the log and left for a person; every other rule of the job is unchanged. |
 | high | CC7.1 | The daily run of `dependabot-security-fix.yml` on `main` failed every day it had a fix: with no `security/rustsec-readjust` branch yet, the 404 body `gh api` prints was taken for the branch's commit. A direct dependency whose requirement already allowed the patched release (`url`) was reported as stuck when it also needed a newer dependency of its own. | The branch is looked up with `matching-refs`, which answers an empty list, and such a crate is moved with `cargo update --precise`. |
 
-`rusqlite` moves to 0.44 in the same change, because its new `ToSql` signature needs a source edit that no Dependabot branch can carry.
+`rusqlite` moves to 0.44 in the same change, because its new `ToSql` signature needs a source edit that no Dependabot branch can carry. It also needs the `wasm-bindgen` feature, without which the relay and Lab modules do not link for wasm32.
 
 ### 2026-10-26 (sixteenth pass): advisories the automatic readjustment could not reach
 

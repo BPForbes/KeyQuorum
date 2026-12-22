@@ -101,7 +101,9 @@ path = "src/bin/keyquorum-device.rs"
 required-features = ["host"]
 
 [dependencies]
-rusqlite = { version = "0.44", features = ["bundled"], optional = true }
+# `wasm-bindgen` gives the bundled SQLite its clock and entropy in the browser and
+# in a Worker (wasm32 only; the module does not link without it since 0.42).
+rusqlite = { version = "0.44", features = ["bundled", "wasm-bindgen"], optional = true }
 # The crypto dependencies are listed with `default-features = false` and only the
 # features the pure modules need, so `--no-default-features` can build for a target
 # with no operating system. The `host` feature turns the hosted defaults back on.
