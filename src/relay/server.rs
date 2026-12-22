@@ -12,7 +12,9 @@ use super::store::{RelayStore, SqliteRelayStore};
 use crate::error::Error;
 use crate::key_tree::{PublicEdge, PublicNode, PublicTree};
 use axum::body::Bytes;
-use axum::extract::{ConnectInfo, DefaultBodyLimit, FromRequestParts, Path, Query, Request, State};
+use axum::extract::{
+    ConnectInfo, DefaultBodyLimit, FromRequest, FromRequestParts, Path, Query, Request, State,
+};
 use axum::http::header::{AUTHORIZATION, CONTENT_TYPE, RETRY_AFTER};
 use axum::http::request::Parts;
 use axum::http::{HeaderMap, HeaderValue, StatusCode};
@@ -21,6 +23,7 @@ use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post, put};
 use axum::{Json, Router};
 use rusqlite::Connection;
+use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
@@ -420,15 +423,49 @@ async fn post_keycheck(
 async fn post_inbox(
     State(state): State<AppState>,
     ApiToken(token): ApiToken,
-    headers: HeaderMap,
-    body: Bytes,
+    upload: Upload<InboxPush>,
 ) -> Result<(StatusCode, Json<InboxAccepted>), ApiError> {
-    let parsed = service::parse_inbox(is_json(&headers), &body)?;
+    let parsed = match upload {
+        Upload::Raw(body) => service::parse_inbox(false, &body)?,
+        Upload::Json(push) => service::inbox_from_json(push)?,
+    };
     let (accepted, duplicate) = with_store(&state, move |store| {
         service::inbox_push(store, &token, &parsed)
     })
     .await?;
     Ok((created_or_ok(duplicate), Json(accepted)))
+}
+
+/// The body of an upload route: the letter's raw bytes, or its JSON form. Read
+/// through the router's body limit, so a body past it is refused before any of
+/// it is parsed, and parsed by the same `axum::Json` as every other JSON route.
+enum Upload<T> {
+    Raw(Bytes),
+    Json(T),
+}
+
+impl<S, T> FromRequest<S> for Upload<T>
+where
+    S: Send + Sync,
+    T: DeserializeOwned,
+{
+    type Rejection = ApiError;
+
+    async fn from_request(request: Request, state: &S) -> Result<Self, Self::Rejection> {
+        let json = is_json(request.headers());
+        let body =
+            Bytes::from_request(request, state)
+                .await
+                .map_err(|rejection| match rejection.status() {
+                    StatusCode::PAYLOAD_TOO_LARGE => Error::BundleFieldTooLarge,
+                    _ => Error::InvalidBridgePackage,
+                })?;
+        if !json {
+            return Ok(Self::Raw(body));
+        }
+        let Json(value) = Json::from_bytes(&body).map_err(|_| Error::InvalidBridgePackage)?;
+        Ok(Self::Json(value))
+    }
 }
 
 /// `Content-Type: application/json` (parameters ignored), the one switch
@@ -625,10 +662,12 @@ async fn get_tree_context(
 async fn post_device_package(
     State(state): State<AppState>,
     ApiToken(token): ApiToken,
-    headers: HeaderMap,
-    body: Bytes,
+    upload: Upload<DevicePackagePush>,
 ) -> Result<(StatusCode, Json<InboxAccepted>), ApiError> {
-    let package = service::parse_device_package(is_json(&headers), &body)?;
+    let package = match upload {
+        Upload::Raw(body) => service::parse_device_package(false, &body)?,
+        Upload::Json(push) => service::device_package_from_json(push)?,
+    };
     let (accepted, duplicate) = with_store(&state, move |store| {
         service::device_push(store, &token, &package)
     })

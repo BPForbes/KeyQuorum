@@ -1164,3 +1164,46 @@ async fn behind_a_proxy_the_last_forwarded_address_is_the_client() {
         StatusCode::OK
     );
 }
+
+#[tokio::test]
+async fn an_upload_that_is_malformed_or_past_the_body_limit_is_refused_as_an_error_body() {
+    let conn = relay::open_in_memory().expect("schema");
+    let app = router(AppState::new(conn));
+    let over = vec![b' '; relay::MAX_ENVELOPE_BYTES * 2 + 1];
+    for uri in ["/inbox", "/devices/packages"] {
+        for (content_type, body, expected) in [
+            ("application/json", b"{".to_vec(), StatusCode::BAD_REQUEST),
+            (
+                "application/json; charset=utf-8",
+                br#"{"bytes":7}"#.to_vec(),
+                StatusCode::BAD_REQUEST,
+            ),
+            (
+                "application/json",
+                over.clone(),
+                StatusCode::PAYLOAD_TOO_LARGE,
+            ),
+            (
+                "application/octet-stream",
+                over.clone(),
+                StatusCode::PAYLOAD_TOO_LARGE,
+            ),
+        ] {
+            let refused = app
+                .clone()
+                .oneshot(
+                    Request::builder()
+                        .method("POST")
+                        .uri(uri)
+                        .header("Authorization", "Bearer unknown")
+                        .header("Content-Type", content_type)
+                        .body(Body::from(body))
+                        .unwrap(),
+                )
+                .await
+                .unwrap();
+            assert_eq!(refused.status(), expected, "{uri} {content_type}");
+            assert!(body_json(refused).await["error"].is_string());
+        }
+    }
+}

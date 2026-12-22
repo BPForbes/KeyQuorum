@@ -214,7 +214,11 @@ pub fn parse_inbox(is_json: bool, body: &[u8]) -> Result<ParsedInbox> {
             expires_at: None,
         });
     }
-    let push: InboxPush = serde_json::from_slice(body).map_err(|_| Error::InvalidBridgePackage)?;
+    inbox_from_json(serde_json::from_slice(body).map_err(|_| Error::InvalidBridgePackage)?)
+}
+
+/// The JSON form of an inbox upload, already read.
+pub fn inbox_from_json(push: InboxPush) -> Result<ParsedInbox> {
     let expires_at = match push.expires_at {
         Some(raw) => Some(crate::locked_files::parse_expires_utc(&raw)?),
         None => None,
@@ -336,8 +340,11 @@ pub fn parse_device_package(is_json: bool, body: &[u8]) -> Result<Vec<u8>> {
     if !is_json {
         return Ok(body.to_vec());
     }
-    let push: DevicePackagePush =
-        serde_json::from_slice(body).map_err(|_| Error::InvalidBridgePackage)?;
+    device_package_from_json(serde_json::from_slice(body).map_err(|_| Error::InvalidBridgePackage)?)
+}
+
+/// The JSON form of a device upload, already read.
+pub fn device_package_from_json(push: DevicePackagePush) -> Result<Vec<u8>> {
     STANDARD
         .decode(push.bytes.as_bytes())
         .map_err(|_| Error::InvalidBridgePackage)
