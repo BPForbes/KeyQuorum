@@ -222,7 +222,7 @@ pub fn open(
         envelope::open_as(format, bytes, recipient_secret).map_err(|_| Error::InvalidKeyIssue)?;
     // The header is a routing slip anyone can rewrite; what the signature
     // binds is the key that actually opened the box.
-    let recipient_public_key = *crypto_box::SecretKey::from(*recipient_secret)
+    let recipient_public_key = *crate::sealed_box::SecretKey::from(*recipient_secret)
         .public_key()
         .as_bytes();
     if header_public_key != recipient_public_key {
