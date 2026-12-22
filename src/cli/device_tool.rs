@@ -43,7 +43,7 @@ pub enum DeviceToolCommand {
         path: PathBuf,
         #[arg(long)]
         label: String,
-        /// File containing the crypto_box sealed share
+        /// File containing the sealed share
         #[arg(long)]
         wrapped_file: PathBuf,
     },

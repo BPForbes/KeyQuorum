@@ -6,8 +6,8 @@ use std::collections::HashMap;
 pub(super) fn register_encryption_key(
     conn: &Connection,
     label: &str,
-) -> (i64, crypto_box::SecretKey) {
-    let secret_key = crypto_box::SecretKey::generate(&mut crate::crypto::os_rng());
+) -> (i64, crate::sealed_box::SecretKey) {
+    let secret_key = crate::sealed_box::SecretKey::generate();
     let public_key = *secret_key.public_key().as_bytes();
     let id = keys::register_key(conn, label, KeyType::Encryption, &public_key)
         .expect("register_key should succeed");
@@ -17,7 +17,7 @@ pub(super) fn register_encryption_key(
 pub(super) fn unseal_leaf(
     conn: &Connection,
     node_id: i64,
-    secret_key: &crypto_box::SecretKey,
+    secret_key: &crate::sealed_box::SecretKey,
 ) -> Vec<u8> {
     super::super::unwrap_leaf_share(conn, node_id, &secret_key.to_bytes())
         .expect("unseal should succeed with the matching secret key")

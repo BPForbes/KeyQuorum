@@ -5,8 +5,8 @@ use crate::test_secrets::passphrase;
 use crate::vault;
 use std::fs;
 
-fn recipient_keypair() -> (crypto_box::SecretKey, [u8; 32]) {
-    let secret_key = crypto_box::SecretKey::generate(&mut crate::crypto::os_rng());
+fn recipient_keypair() -> (crate::sealed_box::SecretKey, [u8; 32]) {
+    let secret_key = crate::sealed_box::SecretKey::generate();
     let public_key = *secret_key.public_key().as_bytes();
     (secret_key, public_key)
 }

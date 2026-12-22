@@ -4,8 +4,9 @@
 # workflow for why it is pinned to a commit rather than a branch), Rust crates,
 # the Lab's and the Worker's npm packages, and the Cloudflare Terraform provider.
 #
-# Every update, of any ecosystem here, is merged automatically once every check
-# on its head commit is green or skipped (dependabot-auto-merge.yml). A red or
+# Every update except an Actions one is merged automatically once every check
+# on its head commit is green or skipped (dependabot-auto-merge.yml; an Actions
+# update edits workflow files, which GITHUB_TOKEN may not merge). A red or
 # unfinished check, or the `do-not-merge` label, leaves it for a person.
 # Version updates for one ecosystem directory share one pull request (`groups`
 # below, every dependency, major included). Dependabot adds a later update to
