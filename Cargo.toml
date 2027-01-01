@@ -147,7 +147,7 @@ tracing-subscriber = { version = "0.3", optional = true, features = ["env-filter
 # Terminal prompts and the HTTPS relay client are native-only: the browser
 # lab (wasm32) never prompts a TTY and never talks to a real relay.
 [target.'cfg(not(target_arch = "wasm32"))'.dependencies]
-rpassword = { version = "7.5", optional = true }
+rpassword = { version = "8.0", optional = true }
 ureq = { version = "3", optional = true }
 
 [target.'cfg(target_arch = "wasm32")'.dependencies]
